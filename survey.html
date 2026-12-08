@@ -12,8 +12,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-W975ZXDC');</script>
 <!-- End Google Tag Manager -->
 
-<!-- agenci.io external tracking -->
-<script src="https://app.elieaouad.com/js/external-tracking.js" data-tracking-id="tk_021cbff5e7f9477ca8f26ac0c920153c"></script>
 
 <title>A few quick questions — Elie Aouad Consultancy</title>
 <meta name="robots" content="noindex">
@@ -27,6 +25,27 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   body{margin:0;background:#f2f1ec;color:#16191c;-webkit-font-smoothing:antialiased;font-family:'Instrument Sans',Helvetica,Arial,sans-serif}
   a{color:#14634f;text-decoration:none}
   a:hover{color:#0d4436}
+  /* Survey (replaces the old agenci embed) */
+  .sv-step{display:none}
+  .sv-step.on{display:block}
+  .sv-count{font-size:13px;font-weight:600;color:#83898b;margin:0 0 10px}
+  .sv-q{font-size:clamp(19px,2.4vw,24px);font-weight:600;line-height:1.3;letter-spacing:-.01em;margin:0 0 18px}
+  .sv-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid #e4e2dc;background:#faf9f7;border-radius:14px;padding:14px 16px;margin:0 0 10px;font:inherit;font-size:16px;color:#16191c;cursor:pointer;transition:border-color .15s,background .15s}
+  .sv-opt:hover{border-color:#14634f}
+  .sv-opt.sel{border-color:#14634f;background:#e4ece7}
+  .sv-dot{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid #b9bdb9}
+  .sv-opt.sel .sv-dot{border-color:#14634f;background:radial-gradient(circle,#14634f 45%,transparent 50%)}
+  .sv-text,.sv-in{width:100%;border:1px solid #e4e2dc;background:#faf9f7;border-radius:14px;padding:14px 16px;font:inherit;font-size:16px;color:#16191c;outline:none}
+  .sv-text{min-height:130px;resize:vertical}
+  .sv-in{height:50px;margin:0 0 10px}
+  .sv-text:focus,.sv-in:focus{border-color:#14634f}
+  .sv-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+  .sv-back{background:none;border:none;font:inherit;font-size:15px;color:#83898b;cursor:pointer;padding:10px 4px}
+  .sv-next{background:#14634f;color:#fff;border:none;border-radius:999px;font:inherit;font-size:16px;font-weight:600;padding:14px 28px;cursor:pointer}
+  .sv-next:disabled{opacity:.6;cursor:default}
+  .sv-err{color:#b3261e;font-size:14px;margin:8px 0 0;display:none}
+  .sv-bar{height:6px;background:#eceae4;border-radius:999px;overflow:hidden;margin:0 0 22px}
+  .sv-bar span{display:block;height:100%;width:0;background:#14634f;transition:width .25s}
 </style>
 </head>
 
@@ -60,35 +79,138 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
   </section>
 
-  <!-- Survey embed -->
+  <!-- Survey (own form; answers go to HubSpot via report.elieaouad.com/api/lead) -->
   <section style="padding:16px">
-    <div style="max-width:1140px;margin:0 auto;background:#fff;border-radius:34px;padding:clamp(16px,3vw,28px)">
-      <!-- agenci.io (GoHighLevel) survey — official static embed -->
-      <iframe src="https://app.elieaouad.com/widget/survey/6GpJXKQR5o8pYMzwfxq9" style="border:none;width:100%;" scrolling="no" id="6GpJXKQR5o8pYMzwfxq9" title="survey"></iframe>
-      <script>
-        // Prefill from the opt-in popup (sticky contact) — set the params on the
-        // static iframe BEFORE form_embed.js runs, so the embed still initializes
-        // normally. Only runs if a lead came through the popup; otherwise the
-        // iframe keeps its plain src. Field names must match the survey's query
-        // keys in agenci (standard: first_name/email/phone; Instagram custom
-        // field needs its query key set to "instagram").
-        (function () {
-          try {
-            var lead = JSON.parse(sessionStorage.getItem('eac_lead') || '{}');
-            var q = [];
-            ['first_name', 'email', 'phone', 'instagram'].forEach(function (k) {
-              if (lead[k]) q.push(k + '=' + encodeURIComponent(lead[k]));
-            });
-            if (q.length) {
-              var ifr = document.getElementById('6GpJXKQR5o8pYMzwfxq9');
-              ifr.src = ifr.src.split('?')[0] + '?' + q.join('&');
-            }
-          } catch (e) {}
-        })();
-      </script>
-      <script src="https://app.elieaouad.com/js/form_embed.js"></script>
+    <div style="max-width:760px;margin:0 auto;background:#fff;border-radius:34px;padding:clamp(22px,4vw,40px)">
+      <div class="sv-bar"><span id="svBar"></span></div>
+      <form id="sv" novalidate onsubmit="return false"></form>
     </div>
   </section>
+  <script>
+  (function () {
+    var LEAD_URL = 'https://report.elieaouad.com/api/lead';
+    var Q = [
+      { q: 'Where are you based right now?', type: 'choice', required: true, options: [
+        'I live in the UAE', "I'm based in the MENA region (outside UAE)", "I'm based in Europe, Americas, or elsewhere", 'Other'] },
+      { q: 'Have you been looking at UAE property for a while, or is this new for you?', type: 'choice', required: true, options: [
+        "I've been researching for a while and I'm ready to move", "I've been looking casually for a few months", "I'm just starting to explore"] },
+      { q: "What's driving you to look at Dubai specifically?", type: 'text', required: false,
+        placeholder: "Tell me a bit more... what's the story behind it?" },
+      { q: 'Have you spoken to other agents or consultants about this?', type: 'choice', required: true, options: [
+        "Yes, but I didn't find the right fit or felt misled", "Yes, and I'm comparing my options", "No, you're the first I'm reaching out to"] },
+      { q: "What's the value of the asset you're looking to own?", type: 'choice', required: true, options: [
+        'Under AED 1M', 'AED 1M – AED 2M', 'AED 2M – AED 5M', 'AED 5M+'] },
+      { q: 'Are you looking to buy for rental income, appreciation, personal use, or a mix?', type: 'choice', required: true, options: [
+        'Rental Income', 'Long-term Appreciation', 'Personal use / Living in it', 'A mix of the above'] },
+      { q: 'Is this decision yours alone, or does someone else need to be part of it?', type: 'choice', required: true, options: [
+        'This is my decision to make', 'My spouse / partner needs to be involved', "I'm consulting with a business partner or advisor", 'Multiple people are involved'] },
+      { q: "What's your biggest concern about buying property in the UAE?", type: 'text', required: true,
+        placeholder: "Anything specific you'd want answered on the call?" }
+    ];
+
+    var lead = {};
+    try { lead = JSON.parse(sessionStorage.getItem('eac_lead') || '{}') || {}; } catch (e) {}
+    // Visitors who arrive here directly (not via the opt-in popup) also get a
+    // contact step at the end, like the old survey.
+    var needContact = !lead.email;
+    if (!needContact) {
+      var sub = document.querySelector('#headline + p');
+      if (sub) sub.textContent = 'Your details are already saved — no need to re-enter them. These answers let Elie prepare and bring you the right opportunities.';
+    } else {
+      var sub2 = document.querySelector('#headline + p');
+      if (sub2) sub2.textContent = 'These answers let Elie prepare and bring you the right opportunities.';
+    }
+    var total = Q.length + (needContact ? 1 : 0);
+    var answers = new Array(Q.length);
+    var i = 0;
+    var form = document.getElementById('sv');
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    function render() {
+      document.getElementById('svBar').style.width = Math.round((i / total) * 100) + '%';
+      var last = i === total - 1;
+      var html = '<p class="sv-count">Question ' + (i + 1) + ' of ' + total + '</p>';
+      if (i < Q.length) {
+        var it = Q[i];
+        html += '<p class="sv-q">' + esc(it.q) + (it.required ? '' : ' <span style="color:#83898b;font-weight:400;font-size:.75em">(optional)</span>') + '</p>';
+        if (it.type === 'choice') {
+          it.options.forEach(function (o, k) {
+            html += '<button type="button" class="sv-opt' + (answers[i] === o ? ' sel' : '') + '" data-k="' + k + '"><span class="sv-dot"></span><span>' + esc(o) + '</span></button>';
+          });
+        } else {
+          html += '<textarea class="sv-text" id="svText" placeholder="' + esc(it.placeholder || '') + '">' + esc(answers[i] || '') + '</textarea>';
+        }
+      } else {
+        html += '<p class="sv-q">Where should Elie reach you?</p>' +
+          '<input class="sv-in" id="cFirst" type="text" placeholder="First name" autocomplete="given-name">' +
+          '<input class="sv-in" id="cEmail" type="email" placeholder="Email address" autocomplete="email">' +
+          '<input class="sv-in" id="cPhone" type="tel" placeholder="Phone number (with country code)" autocomplete="tel">' +
+          '<input class="sv-in" id="cInsta" type="text" placeholder="Instagram handle (optional)">';
+      }
+      html += '<p class="sv-err" id="svErr"></p>';
+      html += '<div class="sv-nav">' + (i > 0 ? '<button type="button" class="sv-back" id="svBack">← Back</button>' : '<span></span>') +
+        '<button type="button" class="sv-next" id="svNext">' + (last ? 'Submit' : 'Next →') + '</button></div>';
+      form.innerHTML = html;
+
+      Array.prototype.forEach.call(form.querySelectorAll('.sv-opt'), function (b) {
+        b.addEventListener('click', function () {
+          answers[i] = Q[i].options[+b.getAttribute('data-k')];
+          // Auto-advance on a choice, like a typical survey.
+          setTimeout(next, 180);
+          render();
+        });
+      });
+      var back = document.getElementById('svBack');
+      if (back) back.addEventListener('click', function () { save(); i--; render(); });
+      document.getElementById('svNext').addEventListener('click', next);
+      var t = document.getElementById('svText'); if (t) t.focus();
+    }
+
+    function save() { var t = document.getElementById('svText'); if (t) answers[i] = t.value.trim(); }
+    function err(msg) { var e = document.getElementById('svErr'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
+
+    function next() {
+      if (i < Q.length) {
+        save();
+        if (Q[i].required && !answers[i]) { err('Please answer this question to continue.'); return; }
+        if (i < total - 1) { i++; render(); return; }
+      } else {
+        var c = {
+          first_name: document.getElementById('cFirst').value.trim(),
+          email: document.getElementById('cEmail').value.trim(),
+          phone: document.getElementById('cPhone').value.trim(),
+          instagram: document.getElementById('cInsta').value.trim()
+        };
+        if (!c.first_name || !c.phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) { err('Please fill in your name, a valid email and your phone number.'); return; }
+        lead = c;
+      }
+      submit();
+    }
+
+    function submit() {
+      var btn = document.getElementById('svNext');
+      btn.disabled = true; btn.textContent = 'Sending…'; err('');
+      var payload = JSON.stringify({
+        source: 'VSL survey',
+        first_name: lead.first_name || '', email: lead.email || '', phone: lead.phone || '', instagram: lead.instagram || '',
+        answers: Q.map(function (it, k) { return { q: it.q, a: answers[k] || '—' }; })
+      });
+      fetch(LEAD_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payload, keepalive: true })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); })
+        .then(function () {
+          try { (window.dataLayer = window.dataLayer || []).push({ event: 'survey_submit' }); } catch (e) {}
+          window.location.href = '/thank-you';
+        })
+        .catch(function () {
+          btn.disabled = false; btn.textContent = 'Submit';
+          err('Something went wrong sending your answers. Please try again.');
+        });
+    }
+
+    render();
+  })();
+  </script>
 
   <!-- Footer -->
   <footer style="padding:22px 16px 40px">
